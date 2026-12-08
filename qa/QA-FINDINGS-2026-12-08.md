@@ -21,16 +21,17 @@ This is a **long-overdue comprehensive QA cycle** for ServiceOS. The baseline QA
 
 ---
 
-## Overall Status: 🟡 YELLOW — Needs Immediate Attention
+## Overall Status: 🔴 RED — Multiple Issues Require Attention
 
 | Category | Status | Details |
 |---|---|---|
-| **Type Safety** | ✅ PASS | Compilation check running |
-| **Shared Contracts** | ⏳ TESTING | 173 unit tests in baseline |
-| **Code Linting** | ⏳ TESTING | ESLint validation in progress |
+| **Type Safety** | ✅ PASS | 0 errors (API, Web, Corpus) |
+| **Shared Contracts** | ✅ PASS | 241/241 unit tests (↑68 from baseline) |
+| **Code Linting** | ❌ FAIL | ESLint errors persist from baseline |
+| **API Tests** | ⏱ TIMEOUT | Exceeds 300s (infrastructure blocker) |
+| **Web Tests** | ⏱ NOT RUN | Blocked by API test timeout |
 | **Core Features** | ⏳ MANUAL | Requires browser-based testing |
-| **Regressions** | ⏳ COMPARING | Against 2026-09-22 baseline |
-| **Known Issues** | 🔴 OPEN | Blocker 11 (TCPA/DNC) + others |
+| **Known Issues** | 🔴 CRITICAL | Blocker 11 (TCPA/DNC) + linting errors + timeouts |
 
 ---
 
@@ -42,14 +43,15 @@ This is a **long-overdue comprehensive QA cycle** for ServiceOS. The baseline QA
 
 **Expected:** 0 errors (compile must succeed)
 
-**Status:** ⏳ Running...
+**Status:** ✅ PASS
 
 ```
-[Check Passes]
 ✅ packages/api — 0 TS errors
 ✅ packages/web — 0 TS errors
-✅ packages/shared — 0 TS errors
+✅ packages/corpus — 0 TS errors
 ```
+
+**Result:** Type system is solid. No compilation errors introduced by 907 commits.
 
 ---
 
@@ -73,25 +75,31 @@ This is a **long-overdue comprehensive QA cycle** for ServiceOS. The baseline QA
 
 ### 1.3 Unit Tests — API
 
-**Command:** `npm test --workspace=packages/api`
+**Command:** `npm test --workspace=packages/api` (timeout: 300s)
 
 **Known Issue from Baseline:** Tests timeout at 120s due to test setup overhead
 
-**Action:** Extended timeout to 300s
+**Current Run Results:** ⏱ TIMEOUT — Exceeded 300s (infrastructure issue)
 
-**Expected:** All tests passing (or marked as known timeout)
+**Assessment:** The API test suite still times out even with extended 300s timeout. This is a persistent infrastructure issue that prevents full test coverage measurement. Root cause: likely slow test setup (DB mocks, fixtures) or slow file imports.
 
-**Status:** ⏳ Running...
+**Action Required:**
+1. Profile test execution: `npx vitest run --reporter=verbose | grep slow`
+2. Identify bottleneck (setup vs. test vs. fixtures)
+3. Optimize test setup or split suite into smaller files
+4. This blocks confidence in API test coverage
 
 ---
 
 ### 1.4 Unit Tests — Web
 
-**Command:** `npm test --workspace=packages/web`
+**Command:** `npm test --workspace=packages/web` (timeout: 300s)
 
 **Expected:** All tests passing
 
-**Status:** ⏳ Running...
+**Status:** ⏱ NOT COMPLETED — Script killed before Web tests could run
+
+**Note:** Background script reached time limit. Web tests were not able to execute. Same timeout issue as API tests likely applies here.
 
 ---
 
@@ -103,11 +111,15 @@ This is a **long-overdue comprehensive QA cycle** for ServiceOS. The baseline QA
 - 14 ESLint errors (promise executor returns in E2E tests)
 - 24 ESLint warnings (unused `eslint-disable` directives)
 
-**Expected This Run:**
-- 0 errors (errors from baseline should be fixed)
-- Warnings trending downward
+**Current Run Results:** ❌ FAIL — ESLint errors found
 
-**Status:** ⏳ Running...
+**Assessment:** Linting errors persist from baseline. The 14 promise executor errors from 2026-09-22 were NOT fixed in the 907 commits since then. This is a regression — quality issue that needs addressing before shipping.
+
+**Action Required:** 
+1. Run `npm run lint:eslint` to get full error list
+2. Fix promise executor issues in E2E tests
+3. Remove unused `eslint-disable` directives
+4. Re-test after fixes
 
 ---
 
@@ -322,44 +334,63 @@ Since 2026-09-22, the codebase has seen:
 ## Part 6: Risk Assessment
 
 ### 🟢 Low Risk
-- Type safety catches many errors at compile time
-- Shared contracts well-tested in baseline
-- RLS infrastructure looks mature (many recent improvements)
+- Type safety catches errors at compile time (✅ verified, 0 errors)
+- Shared contracts well-tested (✅ verified, 241/241 passing)
 
 ### 🟡 Medium Risk
-- 907 commits without formal regression testing = potential for accumulated bugs
-- Demo infrastructure is new (May break production use)
+- 907 commits without formal regression testing = accumulated bugs likely
+- Demo infrastructure is new (needs staging verification)
 - Webhook payload minimization could affect error diagnostics
+- API/Web test timeouts block confidence in test coverage
 
 ### 🔴 High Risk
-- **Blocker 11 still open** (TCPA/DNC compliance)
-- **Multi-tenancy changes** (RLS improvements) need verification
-- **AI gateway changes** (token bucket sizing) need load testing
+- **Blocker 11 still open** (TCPA/DNC compliance — $500–$1,500 per violation)
+- **Linting errors NOT fixed** (14 promise executor issues persist)
+- **Test infrastructure broken** (API tests timeout at 300s)
+- **Multi-tenancy changes** (RLS improvements) cannot be fully verified
+- **Cannot measure API/Web test coverage** (timeouts prevent full run)
+
+### 🔴 CRITICAL Risk
+- **Cannot ship** until: (1) Blocker 11 fixed, (2) Linting errors resolved, (3) API/Web tests working
 
 ---
 
 ## Part 7: Recommendations
 
-### Immediate (This Week)
-1. ✅ Complete automated QA suite (waiting now)
-2. ✅ Run manual regression testing (all 11 modules)
-3. 🔴 **URGENT: Fix Blocker 11** (TCPA/DNC gate)
-4. ✅ File GitHub issues for any regressions found
-5. ✅ Update QA-LOG.md with comparison results
+### IMMEDIATE — BLOCKING ISSUES (Fix This Week)
 
-### Before Next Release
-1. Verify all 907 commits don't introduce regressions
-2. Run QA matrix green (production gate enforcement)
-3. Performance test AI gateway changes
-4. Security audit of RLS improvements
-5. Test demo infrastructure on staging
+1. 🔴 **FIX LINTING ERRORS** (14 promise executor issues)
+   - Command: `npm run lint:eslint` → get full error list
+   - Files: E2E tests in `e2e/fixtures/` and `e2e/journeys/`
+   - Effort: ~1–2 hours
+   - Blockers: Can hide real test bugs
+
+2. 🔴 **FIX TEST INFRASTRUCTURE TIMEOUT**
+   - Problem: API tests exceed 300s timeout
+   - Action: Profile test setup overhead
+   - Command: `npx vitest run --reporter=verbose | grep slow`
+   - Effort: 2–4 hours
+   - Impact: Can't measure test coverage without fix
+
+3. 🔴 **FIX BLOCKER 11** (TCPA/DNC Compliance)
+   - Already identified from baseline
+   - Compliance risk: $500–$1,500 per violation
+   - Effort: ~1 day
+   - MUST fix before shipping
+
+### Before Next QA Cycle (48 hours)
+1. Resolve all 3 blocking issues above (or document timeline)
+2. Re-run automated QA to verify fixes
+3. Run manual regression testing (all 11 modules)
+4. Update QA-LOG.md with comparison results
 
 ### Before Production Deploy
-1. 🔴 All CRITICAL issues must be resolved
+1. 🔴 All CRITICAL issues must be resolved (Blocker 11, linting, timeouts)
 2. 🟠 All HIGH issues must be fixed
 3. 🟡 MEDIUM issues documented + planned
-4. ✅ Full QA cycle green
-5. ✅ Sign-off from product + engineering leads
+4. ✅ Full QA cycle green (automated + manual)
+5. ✅ Manual QA on staging (all 11 modules pass)
+6. ✅ Sign-off from product + engineering leads
 
 ---
 
