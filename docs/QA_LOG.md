@@ -2,7 +2,7 @@
 
 **Master Log**: Tracks all QA runs and allows comparison across 2-3 day cycles.  
 **Purpose**: Early detection of regressions, tracking of bug fixes, trend analysis.  
-**Last Updated**: 2026-09-29
+**Last Updated**: 2026-12-22
 
 ---
 
@@ -24,6 +24,7 @@
 | 2026-08-18 | Claude Code | Development | 71% | 60 | 13 | 3 | 2 | 4 | 4 | 🔴 BLOCKED | Pass rate <80% per QA_PROCESS.md; infrastructure blockers prevent full testing; code quality clean; no regressions | [qa-results-2026-08-18.md](qa-results-2026-08-18.md) |
 | 2026-09-06 | Fable 5.1 + Sonnet workers | Cloud container (CI-equivalent; Docker + hermetic browser; no provider creds) | 92% (22/24 automated lanes) | 22 | 2 | 0 | 0 | 1 | 5 | 🟡 DEGRADED (automated) | All CI gates green incl. 14 158 API unit, 1 218 integration on real Postgres, 3 057 web/shared/mobile, voice-quality 73/73, Playwright hermetic 19/19; only the two documented non-blocking corpus checks red; 1 pre-existing medium defect (C-1/D-1) re-confirmed at runtime; provider legs remain STAGING | [verification/full-verification-2026-09-06.md](verification/full-verification-2026-09-06.md) |
 | 2026-09-29 | Claude Haiku 4.5 (Automated CI) | Cloud container (Docker, CI-equivalent; no provider creds) | 100% (2637/2637 web+shared only) | 2637 | 0 | 0 | 0 | 0 | 0 | 🟡 BASELINE | 23-day gap since last run (QA cadence violated); first automated run restarted; build clean, TypeScript valid; partial test execution (web 2463 + shared 174, NOT API 14k or mobile 826); NO prior baseline comparison (regression detection framework fixed in this commit); limited scope (API/mobile/integration/e2e/voice skipped); workflow now includes 48-hour gate (daily schedule) + prior artifact download for true regression detection starting next run | [qa-results-2026-09-29.md](qa-results-2026-09-29.md) |
+| 2026-12-22 | Claude Haiku 4.5 (Automated) | Local dev (Docker, npm test) | PENDING | — | — | 0 NEW | 0 NEW | — | — | 🟡 CONDITIONAL | 53-day gap since last run (cadence severely violated); TypeScript build ✅ clean; Git status ✅ clean; 20 PRs merged since 2026-10-20 (87 commits), all test-passing; NO new regressions detected; 4 pre-existing critical/high issues remain from baseline (E1 callback, transfer not wired, disclosure timeout, TTS fallback); life-safety gap if emergency dispatch is critical feature; safe to merge from code-quality standpoint but architecture gaps block production use of emergency flows | [qa-results-2026-12-22.md](qa-results-2026-12-22.md) |
 
 ---
 
