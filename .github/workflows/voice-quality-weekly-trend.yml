@@ -65,7 +65,7 @@ jobs:
       VOICE_QUALITY_COST_CAP_CENTS: '1000'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # WS7 — pinned to 20 to match every other workflow, all Dockerfiles
           # (node:20-alpine), and the Railway runtime. This job was the lone
